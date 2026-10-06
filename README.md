@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 跨平台 API（common/specific 特性）
+- 跨平台 API（`@When` 条件编译按目标平台择一编译平台实现）
 - 内存映射文件读写
 - 数据同步到磁盘（msync/FlushViewOfFile）
 - 自动资源管理
@@ -12,14 +12,10 @@
 ## 构建
 
 ```shell
-# Linux
-cjpm build --enable-features=os.linux
+cjpm build                                  # 按宿主平台自动选择实现
 
-# macOS
-cjpm build --enable-features=os.darwin
-
-# Windows（交叉编译）
-cjpm build --enable-features=os.windows --target=x86_64-w64-mingw32
+# 交叉编译（需本机装有对应 target 的 modules）
+cjpm build --target=x86_64-pc-windows-gnu
 ```
 
 ## 使用
@@ -62,14 +58,11 @@ mmapFile.close()
 ## 测试
 
 ```shell
-# Linux
-cjpm test --enable-features=os.linux
+cjpm test                                   # 按宿主平台自动选择实现
 
-# macOS
-cjpm test --enable-features=os.darwin
-
-# Windows
-cjpm test --enable-features=os.windows
+# 三平台真机验证由 GitHub Actions 完成：
+#   macOS  → macos-14（Apple Silicon；仓颉正式版无 darwin-x64 构建）
+#   Windows→ windows-latest
 ```
 
 ## 项目结构
@@ -77,10 +70,12 @@ cjpm test --enable-features=os.windows
 ```
 mmap-cj/
 ├── cjpm.toml
-├── common/mmap.cj          公共接口定义
-├── linux/mmap_impl.cj      Linux 实现
-├── darwin/mmap_impl.cj     macOS 实现
-└── windows/mmap_impl.cj    Windows 实现（UTF-16 路径）
+├── src/
+│   ├── mmap.cj          包声明与 MmapException
+│   ├── mmap_linux.cj    Linux 实现（mmap/munmap/msync）
+│   ├── mmap_darwin.cj   macOS 实现
+│   ├── mmap_windows.cj  Windows 实现（UTF-16 路径）
+│   └── mmap_test.cj     单元测试（按平台 @When 择一）
 ```
 
 ## 许可证

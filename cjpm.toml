@@ -3,7 +3,7 @@
   name = "mmapcj"
   organization = ""
   description = "跨平台内存映射文件库 (Linux/macOS/Windows)"
-  version = "1.0.1"
+  version = "1.1.0"
   target-dir = ""
   script-dir = ""
   src-dir = "src"
@@ -11,7 +11,7 @@
   compile-option = "-O2"
   override-compile-option = ""
   link-option = ""
-  include = ["/src"]
+  include = ["/src", "/LICENSE"]
   license = ["Apache-2.0"]
   authors = ["ystyle"]
   repository = "https://atomgit.com/ystyle/mmap-cj"
