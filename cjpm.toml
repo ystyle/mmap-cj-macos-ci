@@ -3,7 +3,7 @@
   name = "mmapcj"
   organization = ""
   description = "跨平台内存映射文件库 (Linux/macOS/Windows)"
-  version = "1.1.0"
+  version = "1.1.1"
   target-dir = ""
   script-dir = ""
   src-dir = "src"
