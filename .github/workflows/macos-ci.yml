@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14]           # 仓颉 SDK 自 1.0.0 起只发布 darwin-aarch64：
+        os: [macos-15]           # 仓颉 SDK 自 1.0.0 起只发布 darwin-aarch64：
                                  # darwin-x64 仅存在于 0.53.x 与 1.1.0-beta.*，
                                  # 因此 macOS 只能在 Apple Silicon runner 上验证
     runs-on: ${{ matrix.os }}
