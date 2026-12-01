@@ -3,6 +3,7 @@ package mmapcj
 
 import std.unittest.*
 import std.unittest.testmacro.*
+import std.fs.*
 
 @When[os == "Windows"]
 import std.env.getVariable
@@ -79,6 +80,41 @@ public class MmapFileTests {
         let mf = MmapFile(path, 128)
         mf.close()
     }
+
+    /**
+     * 创建出来的映射文件必须是**可读的**。
+     *
+     * 这条钉的是一个跨平台 FFI 缺陷（2026-12-01 定位）：`open` 是 **varargs 函数**
+     * （`int open(const char *path, int oflag, ...)`）。此前把它声明成三固定参数
+     * （`mode: UInt32`），在 **arm64 macOS** 上可变参数走栈、固定参数走寄存器，
+     * 于是 libc 从栈上读到的 mode 是未定义值 —— 实测创建出来的文件权限落成
+     * `--w-r-----`（0204），owner 只有写、**没有读**。
+     *
+     * 后果：任何以读方式打开该文件的操作都 `EACCES: Permission denied`。
+     * 下游 badger-cj 的 WAL/MemTable 正是「mmap 创建后再用 File 打开」，
+     * 于是在 macOS 上 225 个用例报错，而 Linux 全过（那边 ABI 恰好对得上）。
+     *
+     * 修法：`open` 声明成 varargs（`...`），让编译器按 C 的变长参数规则传参。
+     */
+    @TestCase
+    func testCreatedFileIsReadable(): Unit {
+        let p = "/tmp/mmapcj_perm.tmp"
+        if (exists(Path(p))) {
+            remove(Path(p))
+        }
+        // 写入模式创建
+        let m = MmapFile(p, 4096)
+        m.write([1, 2, 3], 0)
+        m.sync()
+        m.close()
+
+        // 关键断言：能以**读**方式打开。权限落在 0204 时这里抛 EACCES。
+        let f = File(Path(p), Read)
+        f.close()
+
+        remove(Path(p))
+    }
+
 }
 
 @When[os == "macOS"]
@@ -153,6 +189,41 @@ public class MmapFileTests {
         let mf = MmapFile(path, 128)
         mf.close()
     }
+
+    /**
+     * 创建出来的映射文件必须是**可读的**。
+     *
+     * 这条钉的是一个跨平台 FFI 缺陷（2026-12-01 定位）：`open` 是 **varargs 函数**
+     * （`int open(const char *path, int oflag, ...)`）。此前把它声明成三固定参数
+     * （`mode: UInt32`），在 **arm64 macOS** 上可变参数走栈、固定参数走寄存器，
+     * 于是 libc 从栈上读到的 mode 是未定义值 —— 实测创建出来的文件权限落成
+     * `--w-r-----`（0204），owner 只有写、**没有读**。
+     *
+     * 后果：任何以读方式打开该文件的操作都 `EACCES: Permission denied`。
+     * 下游 badger-cj 的 WAL/MemTable 正是「mmap 创建后再用 File 打开」，
+     * 于是在 macOS 上 225 个用例报错，而 Linux 全过（那边 ABI 恰好对得上）。
+     *
+     * 修法：`open` 声明成 varargs（`...`），让编译器按 C 的变长参数规则传参。
+     */
+    @TestCase
+    func testCreatedFileIsReadable(): Unit {
+        let p = "/tmp/mmapcj_perm.tmp"
+        if (exists(Path(p))) {
+            remove(Path(p))
+        }
+        // 写入模式创建
+        let m = MmapFile(p, 4096)
+        m.write([1, 2, 3], 0)
+        m.sync()
+        m.close()
+
+        // 关键断言：能以**读**方式打开。权限落在 0204 时这里抛 EACCES。
+        let f = File(Path(p), Read)
+        f.close()
+
+        remove(Path(p))
+    }
+
 }
 
 @When[os == "Windows"]

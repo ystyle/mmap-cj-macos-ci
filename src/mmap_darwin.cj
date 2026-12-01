@@ -33,7 +33,9 @@ foreign func msync(addr: CPointer<Unit>, length: UIntNative, flags: Int32): Int3
 
 @When[os == "macOS"]
 @FastNative
-foreign func open(pathname: CPointer<UInt8>, flags: Int32, mode: UInt32): Int32
+foreign func open(pathname: CPointer<UInt8>, flags: Int32, ...): Int32
+
+
 
 @When[os == "macOS"]
 @FastNative
@@ -79,6 +81,8 @@ public class MmapFile {
  if (fd < 0) {
  throw MmapException("Failed to open file: ${path}")
  }
+
+ // 说明：`open` 按 **varargs**（`...`）声明，见文件里的 foreign 声明处注释。
  
  if (!readOnly && ftruncate(fd, size) < 0) {
  close(fd)
