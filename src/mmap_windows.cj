@@ -13,6 +13,9 @@ private const CREATE_ALWAYS: UInt32 = 2
 private const OPEN_EXISTING: UInt32 = 3
 private const OPEN_ALWAYS: UInt32 = 4
 private const FILE_ATTRIBUTE_NORMAL: UInt32 = 0x80
+// 与 std.fs 的 FILE_SHARE_MODE 对齐：允许并发 File/映射读与 unlink，
+// 否则 share=0 会让第二个只读实例打开同一 SST/VLog/WAL 时失败或挂起。
+private const FILE_SHARE_MODE: UInt32 = 0x00000007 // FILE_SHARE_DELETE | READ | WRITE
 
 @When[os == "Windows"]
 @FastNative
@@ -131,7 +134,7 @@ public class MmapFile {
 
  let utf16 = utf8ToUtf16(path)
  let pathHandle = acquireArrayRawData(utf16)
- this.hFile = CreateFileW(CPointer<UInt16>(pathHandle.pointer), access, 0u32, CPointer<Unit>(), creation, FILE_ATTRIBUTE_NORMAL, CPointer<Unit>())
+ this.hFile = CreateFileW(CPointer<UInt16>(pathHandle.pointer), access, FILE_SHARE_MODE, CPointer<Unit>(), creation, FILE_ATTRIBUTE_NORMAL, CPointer<Unit>())
  releaseArrayRawData(pathHandle)
  
  if (hFile.isNull()) {

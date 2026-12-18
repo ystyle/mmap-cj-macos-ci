@@ -303,4 +303,32 @@ public class MmapFileTests {
         let mf = MmapFile(path, 128)
         mf.close()
     }
+
+    @TestCase
+    public func testFileReadableWhileMapped(): Unit {
+        let path = tmpPath("mmapcj_test_share_read.tmp")
+        let mf = MmapFile(path, 4096)
+        mf.write("data".toArray(), 0)
+        // 映射持有期间，另一路 File 读必须不被 share=0 挡住
+        let f = File(Path(path), Read)
+        let buf = Array<Byte>(4, repeat: 0)
+        f.read(buf)
+        f.close()
+        @Expect("data".toArray(), buf)
+        mf.close()
+    }
+
+    @TestCase
+    public func testTwoReadOnlyMappings(): Unit {
+        let path = tmpPath("mmapcj_test_two_readonly.tmp")
+        let mf = MmapFile(path, 4096)
+        mf.write("data".toArray(), 0)
+        mf.close()
+        let ro1 = MmapFile(path, 4096, readOnly: true)
+        let ro2 = MmapFile(path, 4096, readOnly: true)
+        @Expect("data".toArray(), ro1.read(0, 4))
+        @Expect("data".toArray(), ro2.read(0, 4))
+        ro1.close()
+        ro2.close()
+    }
 }
